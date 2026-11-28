@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>REBEZ · My moon, my wife</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<style>
+:root{--sky-top:#020a14;--sky-bot:#06182b;--moon:#ece0c8;--ice:#9db4cc;--blue-a:#8cc4ff;--blue-b:#1d4fe0;--ink:#e9eef5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky-top:#020a14}}
+:root[data-theme="dark"]{--sky-top:#020a14}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#020a14;color:var(--ink);font-family:"Cormorant Garamond",Georgia,serif;overflow-x:hidden}
+#track{height:700vh;position:relative}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:linear-gradient(var(--sky-top),var(--sky-bot))}
+#stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#cfe0f5;opacity:.5}
+#moon{position:absolute;left:50%;top:8%;width:clamp(70px,13vmin,130px);margin-left:calc(clamp(70px,13vmin,130px)/-2);aspect-ratio:1;border-radius:50%;box-shadow:0 0 60px 14px rgba(236,224,200,.22);filter:brightness(.92) sepia(.15);will-change:transform,opacity}
+.range{position:absolute;left:0;bottom:0;width:100%;height:58%;object-fit:cover;object-position:50% 100%;will-change:transform}
+#back{z-index:4}
+#title{position:absolute;z-index:3;left:0;right:0;bottom:40%;display:flex;justify-content:center;gap:.04em;pointer-events:none}
+#title span{display:inline-block;font:400 clamp(60px,15vw,190px)/1 Anton,Impact,sans-serif;transform-origin:50% 100%;
+background:linear-gradient(var(--blue-a),var(--blue-b));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(60,120,255,.55));will-change:transform,opacity}
+#subs{position:absolute;z-index:5;left:0;right:0;bottom:calc(7% + env(safe-area-inset-bottom,0px));text-align:center;padding:0 6vw}
+#subs p{position:absolute;left:6vw;right:6vw;bottom:0;margin:0;font:italic 500 clamp(22px,4.4vw,44px)/1.25 "Cormorant Garamond",Georgia,serif;text-shadow:0 2px 14px #000;opacity:0}
+#intro{position:absolute;z-index:6;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;text-align:center;padding:0 6vw;transition:opacity .6s}
+#play{font:500 1.15rem "Cormorant Garamond",Georgia,serif;color:var(--ink);background:rgba(20,40,70,.55);border:1px solid rgba(157,180,204,.6);border-radius:999px;padding:.9rem 1.8rem;cursor:pointer;backdrop-filter:blur(6px)}
+#play:hover,#play:focus-visible{background:rgba(40,80,140,.7);outline:2px solid var(--blue-a);outline-offset:3px}
+#hint{opacity:0;font-size:1.2rem;color:var(--ice);transition:opacity .6s}
+#hint b{display:block;font-size:1.6rem;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(8px)}}
+#mute{position:absolute;z-index:7;right:16px;top:calc(14px + env(safe-area-inset-top,0px));font:500 .95rem "Cormorant Garamond",Georgia,serif;color:var(--ink);background:rgba(20,40,70,.55);border:1px solid rgba(157,180,204,.5);border-radius:999px;padding:.4rem .9rem;cursor:pointer;display:none}
+#mute:focus-visible{outline:2px solid var(--blue-a)}
+</style>
+</head>
+<body>
+<audio id="song" src="assets/my_moon_my_man.mp3" loop preload="auto"></audio>
+<div id="track">
+ <div id="stage">
+  <div id="stars"></div>
+  <img id="moon" alt="" src="assets/moon.webp">
+  <img id="back" class="range" alt="" src="assets/mountains.webp">
+  <div id="title" aria-label="REBEZ"><span>R</span><span>E</span><span>B</span><span>E</span><span>Z</span></div>
+  
+  <div id="subs" aria-live="polite"></div>
+  <div id="intro">
+   <button id="play" type="button">Reproducir canción</button>
+   <div id="hint"><b>↓</b>Baja para comenzar</div>
+  </div>
+  <button id="mute" type="button">Pausar música</button>
+ </div>
+</div>
+<script>
+// Subtítulos: una línea por cada aparición. Las líneas vacías se omiten.
+// Pega aquí la letra de la canción en las líneas vacías (en el orden en que quieres que salgan).
+const SUBTITLES=["","","","","My moon, my wife"];
+
+const $=id=>document.getElementById(id), clamp=v=>Math.min(1,Math.max(0,v)), seg=(p,a,b)=>clamp((p-a)/(b-a)), out=t=>1-Math.pow(1-t,3);
+const moon=$("moon"),back=$("back"),letters=[...document.querySelectorAll("#title span")],subs=$("subs"),track=$("track"),song=$("song");
+for(let i=0;i<70;i++){const s=document.createElement("i");s.style.left=Math.random()*100+"%";s.style.top=Math.random()*70+"%";s.style.opacity=.2+Math.random()*.5;$("stars").appendChild(s)}
+const lines=SUBTITLES.filter(t=>t.trim()).map(t=>{const p=document.createElement("p");p.textContent=t;subs.appendChild(p);return p});
+
+function render(){
+ const p=clamp(scrollY/(track.offsetHeight-innerHeight));
+ const m=out(seg(p,.10,.30));
+ moon.style.opacity=m;moon.style.transform=`translateY(${(1-m)*-70}vh)`;
+ const r=out(seg(p,.30,.50));
+ back.style.transform=`translateY(${(1-r)*105}%)`;
+ letters.forEach((l,i)=>{const t=out(seg(p,.50+i*.025,.66+i*.025));l.style.opacity=t;l.style.transform=`translateY(${(1-t)*40}px) scaleY(${.3+t*1.05})`});
+ const n=lines.length,a=.70,w=(1-a)/Math.max(n,1);
+ lines.forEach((el,i)=>{const s=a+i*w,fin=seg(p,s,s+w*.35),fout=i<n-1?1-seg(p,s+w*.7,s+w):1;el.style.opacity=Math.min(fin,fout);el.style.transform=`translateY(${(1-fin)*14}px)`});
+ if(p>.03)$("intro").style.opacity=0,$("intro").style.pointerEvents="none";
+}
+addEventListener("scroll",render,{passive:true});addEventListener("resize",render);render();
+
+$("play").addEventListener("click",()=>{
+ song.play().catch(()=>{});
+ $("play").style.display="none";$("hint").style.opacity=1;$("mute").style.display="block";
+});
+$("mute").addEventListener("click",()=>{
+ if(song.paused){song.play();$("mute").textContent="Pausar música"}else{song.pause();$("mute").textContent="Reanudar música"}
+});
+</script>
+</body>
+</html>
